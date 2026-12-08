@@ -8,8 +8,8 @@ talk to the general) while a soldier works; you will be interrupted with the
 update the next time you would otherwise stop. How the notice reaches you depends
 on the harness you run in, and the notice you act on is the same: in Claude Code
 an async Stop hook that `vx init` registers in `.claude/settings.json`; in Pi an
-extension that `vx init` writes to `.pi/extensions/`; in OpenCode the sentinel
-itself, which posts the notice into your session.
+extension that `vx init` writes to `.pi/extensions/`; in OpenCode and Antigravity
+(`agy`) the sentinel itself, which pushes the notice into your session.
 
 If you ever need to start one yourself (the auto-start failed; `vx dispatch`
 warns on stderr if so), run `vx sentinel` in the background. It refuses a second
@@ -51,6 +51,18 @@ wake for messages you already confirmed is dropped, like a stale soldier wake.
   whether to land it, unless `vx yolo status` prints `on`: then land it without
   asking (see [landing.md](landing.md), which also says what yolo never
   covers). For a scout, report its findings, then strike the camp.
+- **failed**: the soldier failed to run or terminated on a harness error. When
+  vexillum classified the failure deterministically (for example
+  `quota_exhausted`, `unpaid_subscription`, `auth_failed`, `rate_limited`,
+  `provider_outage`, or `startup_failed`), the wake line and `vx status` name
+  the failure class and summary, and vexillum records a cooldown in
+  `harness-health.json`. If the task's profile declares an explicit `fallback`
+  chain in `models.json` and the camp is still clean (no report, commits, or
+  uncommitted edits), dispatch and sentinel automatically relaunch on the next
+  healthy fallback profile without waking you. You only hear `failed` when no
+  fallback remains or the camp already has work: report the failure plainly,
+  check the camp if it has partial work, or relaunch on another profile with
+  `vx redispatch <task-id> --profile <name>` after the general approves.
 - **blocked**: the soldier asked a genuine question. It sits in the task's
   `decision` field. Bring it to the general; once answered, relay it with
   `vx decide <task-id> <answer>`. Report a blocked task plainly, no flavor.
@@ -103,7 +115,8 @@ wake for messages you already confirmed is dropped, like a stale soldier wake.
 A wake is a one-shot note that a task changed status, delivered once. Before
 one reaches you the sentinel drops it if it is no longer news: the task's
 status has since changed (you answered, re-prompted or shipped it), its camp
-was struck, or its mission was landed. A burst of notices for old, finished
+was struck, or its mission was landed. A wake more than 7 days old is stale
+and is deleted without being delivered. A burst of notices for old, finished
 tasks after a long absence should not happen; if you want the full picture
 after being away, run `vx status` rather than relying on wakes.
 
