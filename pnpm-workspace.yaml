@@ -5,9 +5,9 @@ allowBuilds:
   esbuild: true
   sharp: true
 overrides:
-  js-yaml: '4.3.2'
-  sharp: '0.35.4'
+  '@mapbox/node-pre-gyp>tar': '^8.0.2'
+  '@vercel/routing-utils>path-to-regexp': '^6.3.0'
+  'ajv>fast-uri': '^3.1.9'
+  'execa>cross-spawn': '^7.1.1'
+  'unifont>undici': '^8.12.2'
   svgo: '4.1.0'
-minimumReleaseAgeExclude:
-  - '@astrojs/vercel@11.0.13'
-  - astro@7.3.8

@@ -1,9 +1,20 @@
-import { ImageResponse } from '@vercel/og';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createElement } from 'react';
+import { createElement, type ReactNode } from 'react';
+import satori, { type Font } from 'satori';
 import sharp from 'sharp';
 import { t, type Locale } from '../i18n/ui';
+
+const OG_WIDTH = 1200;
+const OG_HEIGHT = 630;
+
+async function renderOgImage(element: ReactNode, fonts: Font[]): Promise<Response> {
+	const svg = await satori(element, { width: OG_WIDTH, height: OG_HEIGHT, fonts });
+	const png = await sharp(Buffer.from(svg)).png().toBuffer();
+	return new Response(new Uint8Array(png), {
+		headers: { 'Content-Type': 'image/png' }
+	});
+}
 
 // Resolved from the project root: import.meta.url points into the bundled
 // output (.vercel/output), where node_modules and public/ do not exist.
@@ -16,7 +27,7 @@ const jetbrainsMono = readFile(
 const interRegular = readFile(
 	join(process.cwd(), 'node_modules/@fontsource/inter/files/inter-latin-400-normal.woff')
 );
-// Satori/resvg render images most reliably as PNG, so the source .webp avatar
+// Satori embeds raster images most reliably as PNG, so the source .webp avatar
 // is transcoded once at module load instead of embedded as-is.
 const avatarDataUri = readFile(join(process.cwd(), 'public/me.webp'))
 	.then((buf) => sharp(buf).resize(112, 112, { fit: 'cover' }).png().toBuffer())
@@ -42,13 +53,14 @@ function byline(lang: Locale, avatar: string) {
 }
 
 /** Card for a post, in the language of its title. */
-export async function postOgImage(lang: Locale, title: string): Promise<ImageResponse> {
+export async function postOgImage(lang: Locale, title: string): Promise<Response> {
 	const [archivoData, monoData, avatar] = await Promise.all([archivoBold, jetbrainsMono, avatarDataUri]);
 
 	const element = createElement(
 		'div',
 		{
 			style: {
+				boxSizing: 'border-box',
 				width: '100%',
 				height: '100%',
 				display: 'flex',
@@ -84,18 +96,14 @@ export async function postOgImage(lang: Locale, title: string): Promise<ImageRes
 		createElement('div', { style: { width: 56, height: 3, backgroundColor: '#5B7A99' } })
 	);
 
-	return new ImageResponse(element, {
-		width: 1200,
-		height: 630,
-		fonts: [
-			{ name: 'Archivo', data: archivoData, weight: 800, style: 'normal' },
-			{ name: 'JetBrains Mono', data: monoData, weight: 500, style: 'normal' }
-		]
-	});
+	return renderOgImage(element, [
+		{ name: 'Archivo', data: archivoData, weight: 800, style: 'normal' },
+		{ name: 'JetBrains Mono', data: monoData, weight: 500, style: 'normal' }
+	]);
 }
 
 /** Card for the home page. The tagline mirrors the page's own description. */
-export async function homeOgImage(lang: Locale): Promise<ImageResponse> {
+export async function homeOgImage(lang: Locale): Promise<Response> {
 	const [archivoData, monoData, interData, avatar] = await Promise.all([
 		archivoBold,
 		jetbrainsMono,
@@ -107,6 +115,7 @@ export async function homeOgImage(lang: Locale): Promise<ImageResponse> {
 		'div',
 		{
 			style: {
+				boxSizing: 'border-box',
 				width: '100%',
 				height: '100%',
 				display: 'flex',
@@ -156,13 +165,9 @@ export async function homeOgImage(lang: Locale): Promise<ImageResponse> {
 		createElement('div', { style: { width: 56, height: 3, backgroundColor: '#5B7A99' } })
 	);
 
-	return new ImageResponse(element, {
-		width: 1200,
-		height: 630,
-		fonts: [
-			{ name: 'Archivo', data: archivoData, weight: 800, style: 'normal' },
-			{ name: 'JetBrains Mono', data: monoData, weight: 500, style: 'normal' },
-			{ name: 'Inter', data: interData, weight: 400, style: 'normal' }
-		]
-	});
+	return renderOgImage(element, [
+		{ name: 'Archivo', data: archivoData, weight: 800, style: 'normal' },
+		{ name: 'JetBrains Mono', data: monoData, weight: 500, style: 'normal' },
+		{ name: 'Inter', data: interData, weight: 400, style: 'normal' }
+	]);
 }
